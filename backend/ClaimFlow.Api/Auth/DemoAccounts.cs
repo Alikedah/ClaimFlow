@@ -24,7 +24,10 @@ internal static class DemoAccounts
         var accounts = new (string Email, string DisplayName, string Market, string Role)[]
         {
             ("claimant@example.test", "Demo Claimant", "MY", ClaimRoles.Claimant),
+            ("claimant-other@example.test", "Demo Second Claimant", "MY", ClaimRoles.Claimant),
+            ("claimant-sg@example.test", "Demo Singapore Claimant", "SG", ClaimRoles.Claimant),
             ("officer@example.test", "Demo Officer", "MY", ClaimRoles.Officer),
+            ("officer-other@example.test", "Demo Second Officer", "MY", ClaimRoles.Officer),
             ("officer-sg@example.test", "Demo Singapore Officer", "SG", ClaimRoles.Officer)
         };
 

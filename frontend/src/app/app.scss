@@ -1,0 +1,15 @@
+header, main { max-width: 66rem; margin: auto; padding: 1rem; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+header h1 { margin: 0 auto 0 0; }
+section { background: #fff; border: 1px solid #d5ddeb; border-radius: .5rem; padding: 1.2rem; margin-bottom: 1rem; }
+section h2 { margin-top: 0; }
+.login { max-width: 28rem; }
+form { display: grid; gap: .75rem; max-width: 32rem; }
+label { display: block; margin-bottom: .35rem; }
+input, textarea, select { display: block; width: 100%; padding: .45rem; margin-top: .25rem; border: 1px solid #65748b; border-radius: .25rem; }
+button { background: #203655; color: white; padding: .5rem .7rem; border: 1px solid #203655; border-radius: .25rem; cursor: pointer; }
+button:disabled { opacity: .65; cursor: default; }
+.claims li { margin: .5rem 0; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.page { margin: 0 .5rem; }
+.error { color: #a01424; }

@@ -1,6 +1,10 @@
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using ClaimFlow.Api.Auth;
+using ClaimFlow.Api.Claims;
 using ClaimFlow.Api.Data;
+using ClaimFlow.Api.Messaging;
+using Confluent.Kafka;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -9,10 +13,23 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options =>
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
+builder.Services.AddScoped<ClaimService>();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
+if (builder.Configuration["Kafka:BootstrapServers"] is { Length: > 0 } brokers)
+{
+    builder.Services.AddSingleton<IProducer<string, string>>(_ =>
+        new ProducerBuilder<string, string>(new ProducerConfig
+        {
+            BootstrapServers = brokers,
+            EnableIdempotence = true,
+            MessageTimeoutMs = 5000
+        }).SetErrorHandler((_, _) => { }).Build());
+    builder.Services.AddHostedService<OutboxPublisher>();
+}
 builder.Services.AddDbContext<ClaimFlowDbContext>((services, options) =>
     options.UseSqlite(services.GetRequiredService<IConfiguration>().GetConnectionString("ClaimFlow")
         ?? "Data Source=claimflow.db"));

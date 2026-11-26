@@ -69,10 +69,30 @@ public sealed class AuthenticationTests : IClassFixture<AuthenticationApiFixture
             new LoginRequest("officer@example.test", api.Password + "wrong"));
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
+
+    [Theory]
+    [InlineData("http://localhost:4200", true)]
+    [InlineData("https://other.example.test", false)]
+    public async Task CorsPreflightAllowsOnlyConfiguredOrigin(string origin, bool allowed)
+    {
+        using var client = api.CreateHttpsClient();
+        using var request = new HttpRequestMessage(HttpMethod.Options, "api/v1/claims");
+        request.Headers.Add("Origin", origin);
+        request.Headers.Add("Access-Control-Request-Method", "POST");
+        request.Headers.Add("Access-Control-Request-Headers", "authorization,content-type");
+        using var response = await client.SendAsync(request);
+        var hasOrigin = response.Headers.TryGetValues("Access-Control-Allow-Origin", out var origins);
+        Assert.Equal(allowed, hasOrigin);
+        if (allowed)
+        {
+            Assert.Equal(origin, Assert.Single(origins!));
+        }
+    }
 }
 
 public sealed class AuthenticationApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    private readonly Dictionary<string, string> tokens = [];
     private readonly byte[] signingKey = RandomNumberGenerator.GetBytes(32);
     private readonly string database = Path.Combine(Path.GetTempPath(), $"claimflow-auth-{Guid.NewGuid():N}.db");
     public string Password { get; } = $"A1!{Guid.NewGuid():N}";
@@ -113,6 +133,22 @@ public sealed class AuthenticationApiFixture : WebApplicationFactory<Program>, I
 
     public HttpClient CreateHttpsClient() =>
         CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+
+    public async Task<HttpClient> SignInAsync(string email)
+    {
+        var client = CreateHttpsClient();
+        if (!tokens.TryGetValue(email, out var token))
+        {
+            using var response = await client.PostAsJsonAsync("api/v1/auth/login", new LoginRequest(email, Password));
+            response.EnsureSuccessStatusCode();
+            var login = Assert.IsType<LoginResponse>(await response.Content.ReadFromJsonAsync<LoginResponse>());
+            token = login.AccessToken;
+            tokens.Add(email, token);
+        }
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
 
     public async Task<string> CreateInvalidTokenAsync(string failure)
     {

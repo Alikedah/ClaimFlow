@@ -397,3 +397,17 @@ The final `dotnet test ClaimFlow.slnx --no-restore` compiled both projects and p
 Updated README, project context and requirements evidence. Proposed next commit is `feat: implement identity and authentication`. Commit approval is pending.
 
 The developer subsequently approved that commit and authorized future verified local checkpoints within the original 150-minute budget. Remote push and publishing remain outside that authorization.
+
+---
+
+## Entry 012 — Core Claims Through Final Local Verification
+
+**Date:** 26 November 2026
+
+Committed the approved Identity checkpoint as `c251121`. Implemented SQLite claims, scoped reads, explicit transitions and optimistic concurrency, plus the market dashboard, transactional outbox, Compose KRaft broker and minimal Angular claimant/officer interface. Claim updates and event persistence share one transaction. Settlement records the full approved amount in minor units.
+
+The first workflow test exposed a missing foreign-key mapping on the information request collection. Set the explicit claim key and regenerated the unapplied migration using an in-memory connection. The EF CLI did not support the attempted offline removal switch. Retested the corrected migration and API. The first live Kafka check stopped at PowerShell's handling of the console consumer's normal timeout on stderr. Retried with that timeout handled.
+
+The solution built successfully. Final checks recorded 17 passing backend tests and three passing frontend tests. A clean CLI migration, Kestrel liveness, and clean npm install and production build passed. The live broker smoke verified keyed delivery, claim submission and retrieval during an outage, persistence across restart and delivery of the queued event after recovery. NuGet and npm audits reported zero known vulnerabilities after authorized registry access. Reviewed requirements against source and observed results in the tracker and testing notes.
+
+The final local checkpoint is `feat: deliver claims workflows, reporting and Kafka integration`. Manager views, extra visualizations and additional frontend automation were deferred. Browser TLS trust, full live browser journeys and login throttling thresholds remain unverified. No remote push or deployment was authorized.
