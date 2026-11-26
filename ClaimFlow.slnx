@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/backend/">
+    <Project Path="backend/ClaimFlow.Api/ClaimFlow.Api.csproj" />
+    <Project Path="backend/ClaimFlow.Tests/ClaimFlow.Tests.csproj" />
+  </Folder>
+</Solution>

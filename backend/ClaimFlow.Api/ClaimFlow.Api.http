@@ -1,0 +1,6 @@
+@ClaimFlow.Api_HostAddress = http://localhost:5103
+
+GET {{ClaimFlow.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
