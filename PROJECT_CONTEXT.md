@@ -28,7 +28,7 @@ Microsoft API and MVC Testing references that currently use `10.*` should be pin
 
 ## 4. Current architecture and architectural decisions
 
-**Implemented.** One controller-based ASP.NET Core scaffold, a separate xUnit project and a separate Angular SPA with an empty route table.
+**Implemented.** One controller-based ASP.NET Core API, a SQLite Identity context and migration, JWT authentication, a separate xUnit integration test project and a separate Angular SPA with an empty route table.
 
 **Proposed.** Keep one feature-oriented backend process. Controllers handle HTTP, application services enforce business rules, and EF Core manages SQLite migrations and persistence. Use versioned REST under `/api/v1` for synchronous operations, explicit DTOs and ProblemDetails. Plan for user, claim, history, information request and outbox records, with UTC timestamps, integer minor units and optimistic concurrency for assignment.
 
@@ -39,53 +39,53 @@ The developer specified single-node Kafka in KRaft mode through Docker Compose, 
 ## 5. Current project structure
 
 - `ClaimFlow.slnx` and `dotnet-tools.json` at the root.
-- `backend/ClaimFlow.Api/` contains startup, development settings and the sample controller.
-- `backend/ClaimFlow.Tests/` references the API and contains `UnitTest1.cs`.
+- `backend/ClaimFlow.Api/` contains startup, the sample controller, `Auth/` and the SQLite context and migrations under `Data/`.
+- `backend/ClaimFlow.Tests/` references the API and contains `AuthenticationTests.cs`.
 - `frontend/` contains the existing Angular app, npm lockfile, scaffold README and frontend agent instructions.
-- `docs/REQUIREMENTS_TRACKER.md` links specification requirements to implementation and verification evidence. The root `README.md` documents scaffold setup. Root project guidance and status live in `MASTER_PROMPT.md`, `AGENTS.md`, `AI_WORKING_JOURNAL.md` and this file.
+- `docs/REQUIREMENTS_TRACKER.md` links requirements to evidence. The root `README.md` documents local startup, the migration and synthetic account setup. Root project guidance and status live in `MASTER_PROMPT.md`, `AGENTS.md`, `AI_WORKING_JOURNAL.md` and this file.
 
 ## 6. Completed functionality
 
-The scaffold serves `/WeatherForecast`, with `/openapi/v1.json` and `/scalar/v1` mapped in Development. The existing Angular shell builds and the xUnit project executes. This is the verified scaffold baseline.
+The API supports `POST /api/v1/auth/login` and protected `GET /api/v1/auth/me`, with opt-in Development synthetic accounts and a liveness endpoint at `/health`. SQLite Identity persistence and JWT authentication are covered by integration tests. Native OpenAPI and Scalar remain Development-only.
 
 ## 7. Partially implemented functionality
 
-Angular routing is configured with zero feature routes. Authorization middleware is present, and Identity, JWT, SQLite and Kafka dependencies resolve. Service registration and feature integration for those dependencies are pending.
+Angular routing is configured with zero feature routes. The API issues role and market claims and requires authentication by default. Claim-specific ownership, market and assignment checks are pending. Kafka has a package reference.
 
 ## 8. Unimplemented functionality
 
-Identity accounts and JWT login, SQLite schema and migrations, claim endpoints and workflow, history, information requests, reporting, `/health`, Kafka Compose configuration and outbox worker, Angular claimant and staff journeys, relational integration tests and final setup documentation.
+Claim schema and endpoints, workflows, history, information requests, reporting, Kafka Compose and outbox worker, Angular claimant and staff journeys, claim-specific integration tests and final documentation.
 
 ## 9. Security requirements and implemented controls
 
-**Implemented.** API documentation endpoints are gated to Development. HTTPS redirection middleware is configured.
+**Implemented.** Identity hashes passwords and locks out repeated failures. JWT validation checks the HS256 signature, issuer, audience and expiration. Authentication is required by default. The API uses explicit auth DTOs, opt-in Development seeding, configured signing keys, IP-based login rate limiting, restricted CORS and safe error handling. Documentation endpoints are gated to Development. HTTPS redirection is configured.
 
-**Required.** Hash passwords with Identity. Validate JWT signature, issuer, audience and expiry. Enforce roles, claimant ownership, officer market and applicable assignment checks on the server. Use explicit DTOs, server validation, restricted CORS, safe errors and environment-supplied secrets. Seed synthetic accounts only in Development and rate-limit login if practical. Keep sensitive data out of logs and events. Prefer in-memory Angular access tokens, which require signing in again after refresh. Audit dependencies before handoff.
+**Required next.** Enforce roles, claimant ownership, officer market and assignment checks on claims. Keep sensitive data out of logs and events. Prefer in-memory Angular access tokens, which require signing in again after refresh. Audit dependencies before handoff.
 
 ## 10. Verified build, test and runtime results
 
-- Initial NuGet restore passed. The Phase 0 build from restored assets passed with zero warnings and errors. The single empty xUnit scaffold test passed, with zero failures or skips.
+- Initial NuGet restore and Phase 0 build passed. Phase 1 replaced the empty scaffold test with eight passing SQLite-backed integration cases. A clean migration and synthetic login succeeded. The protected profile accepted a valid token and rejected missing, malformed, expired, wrong-signature, wrong-issuer and wrong-audience tokens. Login rejected an incorrect password.
 - A Development HTTP loopback smoke test returned responses for the sample controller, native OpenAPI JSON and Scalar HTML. The Angular production build passed.
 - The developer verified `docker info`, `docker run --rm hello-world`, image download and container execution. An independent check confirmed the running `desktop-linux` engine.
 
 ## 11. Known issues and limitations
 
-The agent session found no valid development HTTPS certificate. Local browser trust, Kafka health and delivery, database persistence and security behavior remain unverified. The test runner reported a temporary artifacts directory fallback. The previous EF Core 11 target mismatch and Swashbuckle OpenAPI conflict were resolved. Dependency vulnerability status is pending audit.
+The agent session found no valid development HTTPS certificate. In-process tests cover HTTP application behavior and do not validate TLS or browser trust. Claim authorization, Kafka delivery and dependency audits are pending. VSTest reported a temporary artifacts fallback.
 
 ## 12. Current development phase
 
-Phase 0 is complete. The developer approved the architecture and adjusted implementation plan. Phase 1 awaits approval of the initial Git checkpoint.
+Phase 1 authentication foundation is implemented and verified. The next implementation phase covers claims and relational business tests.
 
 ## 13. Pending human decisions
 
-Approve the staged initial commit. Approximately 150 minutes remain within the five-hour total cap. Reporting and Kafka remain in scope alongside secure claims, relational tests and a minimal Angular journey. Manager screens, advanced charts, animations and extra frontend automation can be deferred. The developer will verify local HTTPS trust separately. Preserve TLS validation and production security configuration.
+Approve the proposed Phase 1 commit. The developer allocated approximately 150 minutes for implementation before this checkpoint, within the five-hour total cap. Reporting and Kafka remain in scope. Manager screens, advanced charts, animations and extra frontend automation can be deferred. The developer will verify local HTTPS trust separately.
 
 ## 14. Next highest-priority tasks
 
-1. After approval, pin verified references, add SQLite migrations and configure Identity and JWT. Verify a clean migration, synthetic login and acceptance or rejection of valid, missing and invalid tokens.
-2. Implement the claims API and add relational tests for ownership, market boundaries, workflow, amounts, history and concurrent assignment.
-3. Add reporting, then verify outbox atomicity, Kafka delivery and broker outage behavior. Add minimal Angular journeys and finish reproducible setup documentation within the remaining time.
+1. Implement the claims API and add relational tests for ownership, market boundaries, workflow, amounts, history and concurrent assignment.
+2. Add reporting, then verify outbox atomicity, Kafka delivery and broker outage behavior.
+3. Add minimal Angular journeys and finish reproducible setup documentation within the remaining time.
 
 ## 15. Latest Git checkpoint
 
-The local repository is on `main` with no commits. The initial scaffold checkpoint is staged for commit approval, so no commit hash is available.
+The latest commit on `main` is `fbeb579`, `chore: initialize ClaimFlow development environment`. Phase 1 changes are uncommitted.

@@ -379,3 +379,21 @@ The developer approved the ASP.NET Core modular monolith, standalone Angular app
 Approximately 150 minutes remain within the five-hour total cap, including preparation already spent. Keep reporting and Kafka in scope, verify ownership, market, assignment and workflow restrictions, test concurrent pickup and broker outages, and keep Angular minimal and connected to the real API. Defer manager screens, advanced charts, animations and extra frontend automation if needed. The developer will check local HTTPS trust separately. Preserve TLS validation and production security configuration.
 
 Proposed allocation is 25 minutes for foundation, 55 for claims and relational tests, 35 for reporting and Kafka, 20 for minimal Angular integration and 15 for final verification and documentation. First verify a clean migration, synthetic login and a protected endpoint with valid, missing and invalid tokens. Routine implementation is authorized once the initial Git checkpoint is approved. Approval to commit the initial checkpoint remains pending. This update records decisions only.
+
+---
+
+## Entry 011 — Phase 1 Identity and Authentication
+
+**Date:** 26 November 2026
+
+The developer explicitly approved the initial commit. Created and verified `fbeb579` (`chore: initialize ClaimFlow development environment`) on main, then began the approved Phase 1 work.
+
+Pinned the resolved Microsoft package versions. Added the SQLite Identity context and initial migration, opt-in Development synthetic accounts, JWT login, a protected profile endpoint and a liveness route. The API requires authentication by default, validates token signature, issuer, audience and expiry, and uses explicit auth DTOs, restricted CORS, an IP-based login limiter and Identity lockout. Migration runs explicitly before startup so it can be verified separately. No credentials were added to source.
+
+C# Dev Tools built the solution. Its migration and test actions could not locate their project targets, so used the installed EF CLI to generate the migration and the .NET test CLI for verification. The first tests hit a Windows Event Log access error. The test host now uses console-only logging, with application logging unchanged.
+
+The final `dotnet test ClaimFlow.slnx --no-restore` compiled both projects and passed 8 tests with 0 failures and 0 skips. The tests applied the migration to an empty SQLite database, seeded and authenticated a synthetic user, accepted a valid token and rejected absent, malformed, expired, wrong-signature, wrong-issuer and wrong-audience tokens. An incorrect password was also rejected. HTTPS trust is outside these in-process tests, and the developer is checking it separately. Claim resource authorization and workflow tests are next.
+
+Updated README, project context and requirements evidence. Proposed next commit is `feat: implement identity and authentication`. Commit approval is pending.
+
+The developer subsequently approved that commit and authorized future verified local checkpoints within the original 150-minute budget. Remote push and publishing remain outside that authorization.
