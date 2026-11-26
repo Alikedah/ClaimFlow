@@ -26,8 +26,9 @@ public sealed class ClaimsController(ClaimService claims) : ControllerBase
 
     [HttpGet]
     public Task<List<ClaimSummary>> List(CancellationToken ct, ClaimStatus? status = null,
-        [Range(1, 100000)] int page = 1, [Range(1, 100)] int pageSize = 25) =>
-        claims.ListAsync(Actor, status, page, pageSize, ct);
+        [Range(1, 100000)] int page = 1, [Range(1, 100)] int pageSize = 25,
+        AssignmentFilter? assignment = null) =>
+        claims.ListAsync(Actor, status, page, pageSize, assignment, ct);
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ClaimDetails>> Get(Guid id, CancellationToken ct) =>

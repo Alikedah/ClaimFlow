@@ -1,15 +1,306 @@
-header, main { max-width: 66rem; margin: auto; padding: 1rem; }
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
-header h1 { margin: 0 auto 0 0; }
-section { background: #fff; border: 1px solid #d5ddeb; border-radius: .5rem; padding: 1.2rem; margin-bottom: 1rem; }
-section h2 { margin-top: 0; }
-.login { max-width: 28rem; }
-form { display: grid; gap: .75rem; max-width: 32rem; }
-label { display: block; margin-bottom: .35rem; }
-input, textarea, select { display: block; width: 100%; padding: .45rem; margin-top: .25rem; border: 1px solid #65748b; border-radius: .25rem; }
-button { background: #203655; color: white; padding: .5rem .7rem; border: 1px solid #203655; border-radius: .25rem; cursor: pointer; }
-button:disabled { opacity: .65; cursor: default; }
-.claims li { margin: .5rem 0; overflow-wrap: anywhere; }
-.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-.page { margin: 0 .5rem; }
-.error { color: #a01424; }
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 2rem;
+  background: var(--navy);
+  color: white;
+}
+.brand {
+  font-size: 1.4rem;
+  font-weight: 750;
+  color: inherit;
+  text-decoration: none;
+}
+.account {
+  margin-left: auto;
+  display: grid;
+  text-align: right;
+  font-size: 0.9rem;
+}
+.account span {
+  color: #dbeafe;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  max-width: 100rem;
+  margin: auto;
+  min-height: calc(100vh - 70px);
+}
+nav {
+  background: white;
+  border-right: 1px solid var(--line);
+  padding: 1.25rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+nav button {
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  border-color: transparent;
+}
+nav button.active {
+  color: var(--navy);
+  background: #dbeafe;
+  font-weight: 700;
+}
+main {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+h1 {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  margin-bottom: 0.35rem;
+}
+h2 {
+  font-size: 1.18rem;
+}
+h3 {
+  font-size: 1rem;
+}
+p {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.page-heading,
+.section-heading,
+.buttons,
+.filters,
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.page-heading,
+.section-heading {
+  justify-content: space-between;
+}
+.page-heading {
+  margin-bottom: 1rem;
+}
+.panel,
+.metrics > div {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 0.65rem;
+  padding: 1.2rem;
+  margin-bottom: 1rem;
+}
+.metrics,
+.amounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.8rem;
+}
+.metrics {
+  margin-bottom: 1rem;
+}
+.metrics > div {
+  margin: 0;
+}
+.metrics span,
+dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.metrics strong {
+  display: block;
+  font-size: 1.6rem;
+  margin-top: 0.45rem;
+}
+dd {
+  margin: 0.25rem 0 0;
+  font-weight: 700;
+}
+button {
+  border: 1px solid var(--blue);
+  background: var(--blue);
+  color: white;
+  border-radius: 0.4rem;
+  padding: 0.55rem 0.8rem;
+  cursor: pointer;
+}
+.secondary {
+  background: white;
+  color: var(--navy);
+  border-color: #94a3b8;
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.91rem;
+  text-align: left;
+}
+th,
+td {
+  padding: 0.68rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+thead th {
+  background: #f1f5f9;
+}
+tbody th {
+  font-weight: 650;
+}
+.pagination {
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+.badge {
+  display: inline-block;
+  border-radius: 1rem;
+  background: #e2e8f0;
+  color: #243349;
+  font-size: 0.83rem;
+  padding: 0.2rem 0.55rem;
+}
+.badge[data-status='AwaitingInformation'] {
+  background: #fef3c7;
+  color: #78350f;
+}
+.badge[data-status='Approved'],
+.badge[data-status='Settled'] {
+  background: #dcfce7;
+  color: #14532d;
+}
+.badge[data-status='Rejected'] {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.badge[data-status='UnderReview'],
+.badge[data-status='Assessment'] {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+form {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 38rem;
+}
+form button {
+  justify-self: start;
+}
+label {
+  font-weight: 650;
+}
+input:not([type='checkbox']),
+textarea,
+select {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+  border: 1px solid #94a3b8;
+  border-radius: 0.35rem;
+  padding: 0.55rem;
+  background: white;
+  color: var(--text);
+}
+.filters {
+  margin-bottom: 1rem;
+}
+.check {
+  margin-top: 1rem;
+}
+.action-form {
+  margin-top: 1rem;
+}
+.timeline {
+  list-style: none;
+  padding: 0 0 0 1rem;
+  border-left: 3px solid #bfdbfe;
+}
+.timeline li {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  padding: 0 0 1rem;
+}
+time {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.request {
+  border-left: 3px solid #bfdbfe;
+  padding-left: 1rem;
+}
+.reference,
+.preserve {
+  overflow-wrap: anywhere;
+}
+.preserve {
+  white-space: pre-wrap;
+}
+.message,
+.loading {
+  padding: 0.65rem 0.85rem;
+  background: #dbeafe;
+  border-radius: 0.35rem;
+  color: #1e3a8a;
+}
+.success {
+  background: #dcfce7;
+  color: #14532d;
+}
+.error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.login-layout {
+  max-width: 65rem;
+  margin: 10vh auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  align-items: center;
+}
+.login-intro .brand {
+  display: block;
+  color: var(--navy);
+  margin-bottom: 1rem;
+}
+@media (max-width: 760px) {
+  .workspace,
+  .login-layout {
+    display: block;
+  }
+  .topbar {
+    padding: 0.75rem 1rem;
+  }
+  .account {
+    font-size: 0.8rem;
+  }
+  nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 0.5rem;
+  }
+  .login-layout {
+    margin: 1rem auto;
+  }
+  .login-intro {
+    margin-bottom: 1.25rem;
+  }
+  .pagination {
+    justify-content: flex-start;
+  }
+}

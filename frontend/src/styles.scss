@@ -1,5 +1,29 @@
-:root { font-family: system-ui, sans-serif; color: #15253b; background: #f2f5fa; }
-* { box-sizing: border-box; }
-body { margin: 0; }
-button, input, textarea, select { font: inherit; }
-:focus-visible { outline: 3px solid #285cbb; outline-offset: 2px; }
+:root {
+  --navy: #16324f;
+  --blue: #2563eb;
+  --text: #0f172a;
+  --muted: #475569;
+  --line: #dbe3ed;
+  color: var(--text);
+  background: #f1f5f9;
+  font-family: system-ui, sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+.topbar :focus-visible {
+  outline-color: white;
+}

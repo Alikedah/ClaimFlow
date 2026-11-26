@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using System.Text.Json;
+using ClaimFlow.Api.Auth;
 using ClaimFlow.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,7 +10,7 @@ public sealed class ClaimService(ClaimFlowDbContext db)
 {
     private static readonly Expression<Func<ClaimRecord, ClaimSummary>> Summary =
         claim => new ClaimSummary(claim.Id, claim.Reference, claim.Type, claim.Status, claim.Market,
-            claim.Currency, claim.ClaimedAmount, claim.OfficerId, claim.UpdatedAt);
+            claim.Currency, claim.ClaimedAmount, claim.OfficerId, claim.UpdatedAt, claim.IncidentDate);
 
     private IQueryable<ClaimRecord> Visible(ClaimActor actor) =>
         actor.IsOfficer
@@ -17,12 +18,22 @@ public sealed class ClaimService(ClaimFlowDbContext db)
             : db.Claims.Where(claim => claim.ClaimantId == actor.Id);
 
     internal async Task<List<ClaimSummary>> ListAsync(ClaimActor actor, ClaimStatus? status, int page,
-        int pageSize, CancellationToken ct)
+        int pageSize, AssignmentFilter? assignment, CancellationToken ct)
     {
         var query = Visible(actor).AsNoTracking();
         if (status.HasValue)
         {
             query = query.Where(claim => claim.Status == status.Value);
+        }
+
+        if (actor.IsOfficer)
+        {
+            query = assignment switch
+            {
+                AssignmentFilter.Mine => query.Where(claim => claim.OfficerId == actor.Id),
+                AssignmentFilter.Unassigned => query.Where(claim => claim.OfficerId == null),
+                _ => query
+            };
         }
 
         return await query.OrderByDescending(claim => claim.UpdatedAt).ThenBy(claim => claim.Id)
@@ -47,26 +58,58 @@ public sealed class ClaimService(ClaimFlowDbContext db)
             .Select(x => new HistoryEntry(x.PreviousStatus, x.NewStatus, x.Action, x.Timestamp)).ToListAsync(ct);
     }
 
-    internal async Task<DashboardSummary> DashboardAsync(string market, CancellationToken ct)
+    internal async Task<PersonalDashboard> PersonalDashboardAsync(string claimantId, CancellationToken ct)
+    {
+        var claims = db.Claims.AsNoTracking().Where(claim => claim.ClaimantId == claimantId);
+        var counts = await claims.GroupBy(claim => claim.Status)
+            .Select(group => new StatusTotal(group.Key, group.Count())).ToDictionaryAsync(x => x.Status, x => x.Count, ct);
+        var total = counts.Values.Sum();
+        var completed = counts.GetValueOrDefault(ClaimStatus.Rejected) + counts.GetValueOrDefault(ClaimStatus.Settled);
+        var recent = await claims.OrderByDescending(claim => claim.UpdatedAt).ThenBy(claim => claim.Id)
+            .Take(5).Select(Summary).ToListAsync(ct);
+        return new(total, total - completed, counts.GetValueOrDefault(ClaimStatus.AwaitingInformation),
+            counts.GetValueOrDefault(ClaimStatus.Approved), completed, recent);
+    }
+
+    internal async Task<DashboardSummary> DashboardAsync(string market, string officerId, CancellationToken ct)
     {
         var claims = db.Claims.AsNoTracking().Where(x => x.Market == market);
         var open = claims.Where(x => x.Status != ClaimStatus.Rejected && x.Status != ClaimStatus.Settled);
         var statuses = await claims.GroupBy(x => x.Status)
             .Select(group => new StatusTotal(group.Key, group.Count())).ToListAsync(ct);
         var unassigned = await open.CountAsync(x => x.OfficerId == null, ct);
-        var workload = await open.Where(x => x.OfficerId != null).GroupBy(x => x.OfficerId!)
-            .Select(group => new OfficerTotal(group.Key, group.Count())).ToListAsync(ct);
+        var assignments = await claims.Where(x => x.OfficerId != null).GroupBy(x => x.OfficerId!)
+            .Select(group => new
+            {
+                Id = group.Key,
+                Open = group.Count(x => x.Status != ClaimStatus.Rejected && x.Status != ClaimStatus.Settled),
+                Settled = group.Count(x => x.Status == ClaimStatus.Settled),
+                Rejected = group.Count(x => x.Status == ClaimStatus.Rejected)
+            }).ToDictionaryAsync(row => row.Id, ct);
+        var officerRole = ClaimRoles.Officer.ToUpperInvariant();
+        var team = await (from user in db.Users.AsNoTracking()
+                          join membership in db.UserRoles on user.Id equals membership.UserId
+                          join role in db.Roles on membership.RoleId equals role.Id
+                          where user.Market == market && role.NormalizedName == officerRole
+                          orderby user.DisplayName, user.Id
+                          select new { user.Id, user.DisplayName }).ToListAsync(ct);
+        var workload = team.Select(user =>
+        {
+            var totals = assignments.GetValueOrDefault(user.Id);
+            return new OfficerTotal(user.Id, totals?.Open ?? 0, user.DisplayName, totals?.Settled ?? 0, totals?.Rejected ?? 0);
+        }).ToList();
         var liabilities = await open.GroupBy(x => x.Currency)
             .Select(group => new CurrencyLiability(group.Key,
                 group.Sum(x => (x.ApprovedAmount ?? x.EstimatedAmount ?? 0L) - x.SettledAmount),
                 group.Count(x => x.ApprovedAmount == null && x.EstimatedAmount == null))).ToListAsync(ct);
         return new DashboardSummary(statuses.Where(x => x.Status is not (ClaimStatus.Settled or ClaimStatus.Rejected))
-            .Sum(x => x.Count), unassigned, statuses, workload, liabilities);
+            .Sum(x => x.Count), unassigned, statuses, workload, liabilities,
+            assignments.GetValueOrDefault(officerId)?.Open ?? 0);
     }
 
     internal async Task<ClaimChange> SubmitAsync(ClaimActor actor, SubmitClaim input, CancellationToken ct)
     {
-        var currency = actor.Market switch { "MY" => "MYR", "SG" => "SGD", _ => null };
+        var currency = SupportedMarkets.CurrencyFor(actor.Market);
         var now = DateTime.UtcNow;
         if (currency is null || !Enum.IsDefined(input.Type) || input.IncidentDate == default
             || input.IncidentDate > DateOnly.FromDateTime(now))
@@ -196,7 +239,7 @@ public sealed class ClaimService(ClaimFlowDbContext db)
 
     private static ClaimDetails Details(ClaimRecord claim) => new(
         new ClaimSummary(claim.Id, claim.Reference, claim.Type, claim.Status, claim.Market, claim.Currency,
-            claim.ClaimedAmount, claim.OfficerId, claim.UpdatedAt),
+            claim.ClaimedAmount, claim.OfficerId, claim.UpdatedAt, claim.IncidentDate),
         claim.IncidentDate, claim.Description, claim.EstimatedAmount, claim.ApprovedAmount, claim.SettledAmount,
         claim.DecisionReason, claim.InformationRequests.OrderBy(x => x.RequestedAt)
             .Select(x => new InformationDetails(x.Id, x.Prompt, x.RequestedAt, x.Response, x.RespondedAt)).ToList());

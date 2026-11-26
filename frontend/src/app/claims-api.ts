@@ -6,6 +6,7 @@ export interface User {
   id: string;
   displayName: string;
   market: string;
+  currency: string | null;
   roles: string[];
 }
 export interface Session {
@@ -20,6 +21,8 @@ export interface ClaimSummary {
   currency: string;
   claimedAmount: number;
   officerId: string | null;
+  updatedAt: string;
+  incidentDate: string;
 }
 export interface ClaimDetail {
   summary: ClaimSummary;
@@ -37,11 +40,29 @@ export interface HistoryItem {
   timestamp: string;
 }
 export interface Dashboard {
+  totalClaims: number;
   openClaims: number;
   unassignedClaims: number;
+  myActiveClaims: number;
+  completedClaims: number;
   statuses: { status: string; count: number }[];
-  workload: { officerId: string; openClaims: number }[];
+  workload: {
+    officerId: string;
+    displayName: string;
+    openClaims: number;
+    settledClaims: number;
+    rejectedClaims: number;
+    completedClaims: number;
+  }[];
   liabilities: { currency: string; outstandingMinorUnits: number; unknownEstimates: number }[];
+}
+export interface PersonalDashboard {
+  totalClaims: number;
+  activeClaims: number;
+  awaitingResponse: number;
+  approvedAwaitingSettlement: number;
+  completedClaims: number;
+  recentClaims: ClaimSummary[];
 }
 export interface ClaimInput {
   type: string;
@@ -60,8 +81,11 @@ export class ClaimsApi {
     return firstValueFrom(this.http.post<Session>(this.base + '/auth/login', { email, password }));
   }
 
-  list(token: string, page: number) {
-    return this.get<ClaimSummary[]>(token, '/claims?page=' + page);
+  list(token: string, page: number, status = '', assignment = '') {
+    const query = new URLSearchParams({ page: String(page) });
+    if (status) query.set('status', status);
+    if (assignment) query.set('assignment', assignment);
+    return this.get<ClaimSummary[]>(token, '/claims?' + query);
   }
 
   details(token: string, id: string) {
@@ -74,6 +98,10 @@ export class ClaimsApi {
 
   dashboard(token: string) {
     return this.get<Dashboard>(token, '/dashboard/summary');
+  }
+
+  personalDashboard(token: string) {
+    return this.get<PersonalDashboard>(token, '/dashboard/personal');
   }
 
   submit(token: string, claim: ClaimInput) {
@@ -89,7 +117,9 @@ export class ClaimsApi {
   }
 
   private post<T>(token: string, path: string, body: ClaimInput | ActionInput) {
-    return firstValueFrom(this.http.post<T>(this.base + path, body, { headers: this.headers(token) }));
+    return firstValueFrom(
+      this.http.post<T>(this.base + path, body, { headers: this.headers(token) }),
+    );
   }
 
   private headers(token: string) {

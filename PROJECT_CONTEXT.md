@@ -30,15 +30,15 @@ Approved and implemented as one ASP.NET Core modular monolith and one Angular st
 
 ## 6. Completed functionality
 
-SQLite migrations, opt-in Development demo users, JWT login, protected profile, liveness, claim submission, paged and filtered lists, details, history, assignment, assessment, information requests/replies, approval/rejection, simulated settlement, workload and liability reporting, transactional outbox, broker recovery and a minimal Angular claimant/officer interface.
+SQLite migrations, opt-in demo users, JWT, claim intake and lifecycle, reporting, transactional outbox and broker recovery. The shared Angular app provides separate claimant and officer dashboards, an authorized team roster, paged claim tables, a detail workspace, action-specific forms, history timeline and major-unit currency display.
 
 ## 7. Partially implemented functionality
 
-Angular supports core claimant and officer journeys through real API calls. Its production build and an HTTP-client integration test passed. A full live browser journey over trusted local HTTPS remains unverified.
+Angular supports core claimant and officer journeys through real API calls. See the latest browser and automated verification evidence in `docs/TESTING.md`. Formal accessibility conformance remains unverified.
 
 ## 8. Unimplemented functionality
 
-Optional manager views, advanced charts, animations and additional frontend automation were deferred. There is no Kafka consumer or multi-instance outbox coordination.
+A separate manager role or cross-market privileges are outside approved scope. The assessment context describes six APAC markets, but the developer approved MY/MYR and SG/SGD as the prototype demonstration. Advanced charts, broad search, a Kafka consumer and multi-instance outbox coordination are outside the current implementation.
 
 ## 9. Security requirements and implemented controls
 
@@ -50,20 +50,20 @@ See `docs/TESTING.md` for the exact final results. Backend tests exercise fresh 
 
 ## 11. Known issues and limitations
 
-Browser trust of the local development certificate remains unverified. The demo supports MY/MYR and SG/SGD, with integer minor units and full settlement of the approved amount. Reporting is simplified and market-scoped. The local publisher is single-instance and at-least-once. A failing oldest event can delay later messages, and duplicates can occur after an acknowledged publish if the database update fails.
+Trusted HTTPS was exercised in an isolated Windows Edge browser. The demo supports MY/MYR and SG/SGD, with integer minor units and full settlement of the approved amount. Reporting is simplified and market-scoped. The local publisher is single-instance and at-least-once. A failing oldest event can delay later messages, and duplicates can occur after an acknowledged publish if the database update fails.
 
 ## 12. Current development phase
 
-Core implementation and final verification are complete. Final review is pending.
+The final submission checkpoint includes Angular Router URLs for the existing workspace views. Back and Forward restore views and list filters without replaying writes. See `docs/TESTING.md` for verification.
 
 ## 13. Pending human decisions
 
-Review the final submission. Remote operations remain subject to approval.
+Review the final staged checkpoint and verify the intended submission remote before pushing.
 
 ## 14. Next highest-priority tasks
 
-If extending verification, check local HTTPS trust and run a live browser claimant/officer walkthrough. Review any deferred scope before starting further work.
+Repeat the human acceptance walkthrough for the enhanced dashboards and forms, then finalize the submission.
 
 ## 15. Latest Git checkpoint
 
-`fbeb579` initialized the repository and `c251121` implemented identity and authentication. The final local checkpoint is identified by `git log -1 --oneline` and the final journal entry.
+`fbeb579` initialized the repository, `c251121` implemented identity and authentication, and `b1fdcb8` delivered the original claims milestone. The enhancement and human-review documents are in the working tree.

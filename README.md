@@ -2,6 +2,14 @@
 
 ClaimFlow is a local technical assessment prototype for managing motor and property claims across markets. It supports claimant submission and status tracking, officer assignment and decisions, market workload and liability summaries, and Kafka lifecycle events. Settlements are simulated. Use synthetic data only.
 
+Angular and TypeScript provide one browser app for both roles. The .NET 10 ASP.NET Core API uses Identity, JWT and EF Core with SQLite. The API writes claim changes, history and outbox events atomically. A background worker publishes events to Kafka, the only service running in Docker Compose. Native OpenAPI and Scalar document the REST endpoints. Tests run with xUnit and Vitest.
+
+## Assessment Scope and Development Constraints
+
+ClaimFlow is a local graduate assessment prototype. The assessment capped development at five hours, including setup. The implementation prioritizes the claims lifecycle, security, data integrity, reliable event publishing and usable dashboards. It demonstrates market isolation with Malaysia and Singapore and provides management reporting through the market-scoped officer dashboard. Advanced charts, broader search and additional frontend automation were deferred.
+
+AI was used extensively for implementation, technical exploration and automated verification. The developer set scope, reviewed the application, tested workflows manually and directed corrections. See the [Human Developer Reflection](AI_WORKING_JOURNAL.md#human-developer-reflection) for the trade-offs and accountability statement.
+
 ## Prerequisites
 
 - Windows with PowerShell and the .NET 10 SDK. The verified SDK is 10.0.404.
@@ -43,7 +51,9 @@ npm.cmd ci
 npm.cmd start
 ```
 
-Open [the Angular app](http://localhost:4200/). Sign in as a claimant to submit a claim. Sign in as a same-market officer to pick it up and assess, request information, approve, reject or settle as allowed by its status. The UI stores the access token in memory, so a refresh requires a new login. To build it for production, run `npm.cmd run build` from `frontend/`.
+Open [the Angular app](http://localhost:4200/). As a claimant, use **Dashboard**, **My Claims** and **Submit Claim**. As a same-market officer, use **Dashboard**, **Claim Queue**, **My Assigned Claims** and **Team Workload**. Open a claim to see its timeline and available actions. Enter money in major units with up to two decimals, for example `1500.50`. The UI stores the access token in memory, so a refresh requires a new login. To build it for production, run `npm.cmd run build` from `frontend/`.
+
+Browser Back and Forward restore dashboard, list, form and detail views. List filters and pages use URL query parameters. History navigation reads data without replaying claim creation or workflow actions. Signing out clears the session and previously visited protected URLs redirect to sign-in.
 
 ## Run tests
 
@@ -59,7 +69,7 @@ To watch lifecycle events after the first claim is submitted, run:
 docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:29092 --topic claimflow.claim-events.v1 --from-beginning --property print.key=true
 ```
 
-The demo supports MY/MYR and SG/SGD. Amounts are integer minor units, with a single settlement for the full approved amount. Reporting is scoped to the officer's market and provides a simplified operational liability estimate. The app is designed for one local API instance and one Kafka broker. Optional manager screens and advanced visualization are deferred.
+The assessment describes six APAC markets. The approved prototype demonstrates isolation with MY/MYR and SG/SGD. The API stores integer minor units and supports one full settlement for the approved amount. The officer dashboard provides market-scoped workload, all-time completion counts by recorded assignee and simplified operational liability. Both roles use one app. A separate manager role and cross-market reporting are outside the approved scope.
 
 - [Project specification](MASTER_PROMPT.md)
 - [Current project context](PROJECT_CONTEXT.md)
@@ -67,4 +77,6 @@ The demo supports MY/MYR and SG/SGD. Amounts are integer minor units, with a sin
 - [Architecture](docs/ARCHITECTURE.md)
 - [API](docs/API.md)
 - [Verification](docs/TESTING.md)
+- [Windows runbook and manual checks](docs/HUMAN_REVIEW.md)
+- [Synthetic multi-account demo](docs/FINAL_DEMO_DATA.md)
 - [AI working journal](AI_WORKING_JOURNAL.md)

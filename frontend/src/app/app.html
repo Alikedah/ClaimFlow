@@ -1,100 +1,567 @@
-<header><h1>ClaimFlow</h1>
-  @if (session(); as current) {
-    <span>{{ current.user.displayName }} · {{ current.user.market }}</span>
-    <button type="button" [disabled]="busy()" (click)="signOut()">Sign out</button>
-  }
-</header>
-<main>
-  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-  @if (busy()) { <p role="status">Working…</p> }
-  @if (!session()) {
-    <section class="login">
-      <h2>Sign in</h2>
-      <form [formGroup]="loginForm" (ngSubmit)="login()">
-        <label>Email <input type="email" autocomplete="username" formControlName="email" required></label>
-        <label>Password <input type="password" autocomplete="current-password" formControlName="password" required></label>
-        <button [disabled]="busy() || loginForm.invalid">Sign in</button>
-      </form>
-    </section>
-  } @else {
-    @if (dashboard(); as report) {
-      <section>
-        <h2>Market dashboard</h2>
-        <p>{{ report.openClaims }} open · {{ report.unassignedClaims }} unassigned</p>
-        <ul>
-          @for (status of report.statuses; track status.status) {
-            <li>{{ status.status }} · {{ status.count }}</li>
-          }
-          @for (liability of report.liabilities; track liability.currency) {
-            <li>{{ liability.currency }} {{ liability.outstandingMinorUnits }} minor units outstanding · {{ liability.unknownEstimates }} without an estimate</li>
-          }
-        </ul>
-        @if (report.workload.length) {
-          <h3>Open workload</h3>
-          <ul class="claims">
-            @for (item of report.workload; track item.officerId) {
-              <li>{{ item.officerId === session()?.user?.id ? 'You' : item.officerId }} · {{ item.openClaims }} open</li>
-            }
-          </ul>
-        }
-      </section>
-    }
-    @if (!officer()) {
-      <section>
-        <h2>Submit a claim</h2>
-        <form [formGroup]="submission" (ngSubmit)="submit()">
-          <label>Type <select formControlName="type"><option>Motor</option><option>Property</option></select></label>
-          <label>Incident date <input type="date" formControlName="incidentDate" required></label>
-          <label>Claimed amount in minor units <input type="number" min="1" step="1" formControlName="claimedAmount" required></label>
-          <label>Description <textarea maxlength="2000" formControlName="description" required></textarea></label>
-          <button [disabled]="busy() || submission.invalid">Submit claim</button>
-        </form>
-      </section>
-    }
-    <section>
-      <h2>{{ officer() ? 'Market claim queue' : 'My claims' }}</h2>
-      <ul class="claims">
-        @for (claim of claims(); track claim.id) {
-          <li><button type="button" [disabled]="busy()" (click)="open(claim.id)">{{ claim.reference }}</button> {{ claim.type }} · {{ claim.status }}</li>
-        } @empty { <li>No claims on this page.</li> }
-      </ul>
-      <button type="button" [disabled]="busy() || page() === 1" (click)="loadPage(page() - 1)">Previous</button>
-      <span class="page">Page {{ page() }}</span>
-      <button type="button" [disabled]="busy() || claims().length < 25" (click)="loadPage(page() + 1)">Next</button>
-    </section>
-    @if (selected(); as claim) {
-      <section>
-        <h2>Claim details</h2>
-        <p>{{ claim.summary.reference }} · {{ claim.summary.status }}</p>
-        <p>{{ claim.incidentDate | date }} · {{ claim.description }}</p>
-        <p>Claimed {{ claim.summary.claimedAmount }} · Estimated {{ claim.estimatedAmount ?? '—' }} · Approved {{ claim.approvedAmount ?? '—' }} · Settled {{ claim.settledAmount }} ({{ claim.summary.currency }} minor units)</p>
-        @if (claim.decisionReason) { <p>Decision reason: {{ claim.decisionReason }}</p> }
-        @for (request of claim.informationRequests; track request.id) {
-          <p>Request: {{ request.prompt }}</p>
-          @if (request.response) { <p>Response: {{ request.response }}</p> }
-        }
-        @if (availableActions().length) {
-          <div [formGroup]="action">
-            @if (officer() && claim.summary.status !== 'Submitted') {
-              <label>Amount in minor units <input type="number" min="0" step="1" formControlName="amount"></label>
-            }
-            @if (claim.summary.status === 'UnderReview' || claim.summary.status === 'Assessment' || !officer()) {
-              <label>Request, response or decision reason <textarea maxlength="2000" formControlName="text"></textarea></label>
-            }
-            <div class="actions">
-              @for (item of availableActions(); track item.value) {
-                <button type="button" [disabled]="busy() || action.invalid" (click)="apply(item.value, item.input)">{{ item.label }}</button>
+@if (session(); as current) {
+  <header class="topbar">
+    <a class="brand" href="#main">ClaimFlow</a>
+    <div class="account">
+      <strong>{{ current.user.displayName }}</strong>
+      <span>{{ officer() ? 'Claims officer' : 'Claimant' }} · {{ current.user.market }}</span>
+    </div>
+    <button type="button" class="secondary" [disabled]="busy()" (click)="signOut()">
+      Sign out
+    </button>
+  </header>
+  <div class="workspace">
+    <nav aria-label="Workspace">
+      @for (item of navigation(); track item.value) {
+        <button
+          type="button"
+          [class.active]="view() === item.value"
+          [attr.aria-current]="view() === item.value ? 'page' : null"
+          [disabled]="busy()"
+          (click)="navigate(item.value)"
+        >
+          {{ item.label }}
+        </button>
+      }
+    </nav>
+    <main id="main" tabindex="-1">
+      @if (error()) {
+        <p class="message error" role="alert">{{ error() }}</p>
+      }
+      @if (notice()) {
+        <p class="message success" role="status">{{ notice() }}</p>
+      }
+      @if (busy()) {
+        <p class="loading" role="status">Working…</p>
+      }
+      @switch (view()) {
+        @case ('dashboard') {
+          <div class="page-heading">
+            <div>
+              <h1>{{ officer() ? 'Market overview' : 'Your claims dashboard' }}</h1>
+              <p>
+                {{
+                  officer()
+                    ? 'Review claims, assignments and outstanding liability for your market.'
+                    : 'Track your claims and see when we need more information.'
+                }}
+              </p>
+            </div>
+            <div class="buttons">
+              <button
+                class="secondary"
+                type="button"
+                [disabled]="busy()"
+                (click)="navigate('dashboard')"
+              >
+                Refresh
+              </button>
+              @if (!officer()) {
+                <button type="button" [disabled]="busy()" (click)="navigate('submit')">
+                  Report an incident
+                </button>
               }
             </div>
           </div>
-        }
-        <h3>History</h3>
-        <ul>
-          @for (entry of history(); track $index) {
-            <li>{{ entry.timestamp | date:'medium' }} · {{ entry.action }} · {{ entry.newStatus }}</li>
+          @if (dashboard(); as report) {
+            <div class="metrics">
+              <div>
+                <span>Total claims</span><strong>{{ report.totalClaims }}</strong>
+              </div>
+              <div>
+                <span>Open claims</span><strong>{{ report.openClaims }}</strong>
+              </div>
+              <div>
+                <span>Unassigned</span><strong>{{ report.unassignedClaims }}</strong>
+              </div>
+              <div>
+                <span>My active assignments</span><strong>{{ report.myActiveClaims }}</strong>
+              </div>
+              <div>
+                <span>Awaiting information</span
+                ><strong>{{ statusCount('AwaitingInformation') }}</strong>
+              </div>
+              <div>
+                <span>Under assessment</span><strong>{{ statusCount('Assessment') }}</strong>
+              </div>
+              <div>
+                <span>Approved, awaiting settlement</span
+                ><strong>{{ statusCount('Approved') }}</strong>
+              </div>
+              <div>
+                <span>Settled</span><strong>{{ statusCount('Settled') }}</strong>
+              </div>
+              <div>
+                <span>Rejected</span><strong>{{ statusCount('Rejected') }}</strong>
+              </div>
+              <div>
+                <span>Completed</span><strong>{{ report.completedClaims }}</strong>
+              </div>
+            </div>
+            <section class="panel">
+              <h2>Outstanding liability</h2>
+              <p>Open claims only. Amounts are grouped by currency.</p>
+              <div
+                class="table-scroll"
+                tabindex="0"
+                role="region"
+                aria-label="Outstanding liability"
+              >
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Currency</th>
+                      <th scope="col">Outstanding</th>
+                      <th scope="col">Open claims without an estimate</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of report.liabilities; track row.currency) {
+                      <tr>
+                        <td>{{ row.currency }}</td>
+                        <td>{{ money(row.outstandingMinorUnits, row.currency) }}</td>
+                        <td>{{ row.unknownEstimates }}</td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="3">No open claims in this market.</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
           }
-        </ul>
-      </section>
-    }
-  }
-</main>
+          @if (personal(); as summary) {
+            <div class="metrics">
+              <div>
+                <span>Total claims</span><strong>{{ summary.totalClaims }}</strong>
+              </div>
+              <div>
+                <span>Active claims</span><strong>{{ summary.activeClaims }}</strong>
+              </div>
+              <div>
+                <span>Awaiting your response</span><strong>{{ summary.awaitingResponse }}</strong>
+              </div>
+              <div>
+                <span>Approved, awaiting settlement</span
+                ><strong>{{ summary.approvedAwaitingSettlement }}</strong>
+              </div>
+              <div>
+                <span>Completed</span><strong>{{ summary.completedClaims }}</strong>
+              </div>
+            </div>
+            <section class="panel">
+              <div class="section-heading">
+                <h2>Recent claim updates</h2>
+                @if (summary.awaitingResponse) {
+                  <button
+                    class="secondary"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="navigate('claims', 'AwaitingInformation')"
+                  >
+                    Respond to requests
+                  </button>
+                }
+              </div>
+              <ng-container
+                [ngTemplateOutlet]="claimTable"
+                [ngTemplateOutletContext]="{ $implicit: summary.recentClaims }"
+              ></ng-container>
+            </section>
+          }
+        }
+        @case ('team') {
+          <div class="page-heading">
+            <div>
+              <h1>Team workload</h1>
+              <p>All-time completed claims are attributed to the recorded assignee.</p>
+            </div>
+            <button class="secondary" type="button" [disabled]="busy()" (click)="navigate('team')">
+              Refresh
+            </button>
+          </div>
+          <section class="panel">
+            <div
+              class="table-scroll"
+              tabindex="0"
+              role="region"
+              aria-label="Team workload and performance"
+            >
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Officer</th>
+                    <th scope="col">Open assigned</th>
+                    <th scope="col">Settled</th>
+                    <th scope="col">Rejected</th>
+                    <th scope="col">Completed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (person of dashboard()?.workload ?? []; track person.officerId) {
+                    <tr>
+                      <th scope="row">
+                        {{ person.displayName }}
+                        @if (current.user.id === person.officerId) {
+                          <small>(you)</small>
+                        }
+                      </th>
+                      <td>{{ person.openClaims }}</td>
+                      <td>{{ person.settledClaims }}</td>
+                      <td>{{ person.rejectedClaims }}</td>
+                      <td>{{ person.completedClaims }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5">No officers to display.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+        @case ('submit') {
+          <div class="page-heading">
+            <div>
+              <h1>Report an incident</h1>
+              <p>Complete the required fields to submit a claim.</p>
+            </div>
+          </div>
+          <section class="panel">
+            <form [formGroup]="submission" (ngSubmit)="$event.preventDefault(); submit()">
+              <label
+                >Claim type <span aria-hidden="true">*</span
+                ><select formControlName="type">
+                  <option>Motor</option>
+                  <option>Property</option>
+                </select></label
+              >
+              <label
+                >Incident date <span aria-hidden="true">*</span
+                ><input type="date" formControlName="incidentDate" required
+              /></label>
+              <label
+                >Claimed amount ({{ currency() }}) <span aria-hidden="true">*</span
+                ><input inputmode="decimal" placeholder="1500.50" formControlName="amount" required
+              /></label>
+              <label
+                >Incident description <span aria-hidden="true">*</span
+                ><textarea
+                  maxlength="2000"
+                  rows="5"
+                  formControlName="description"
+                  required
+                ></textarea>
+              </label>
+              <button [disabled]="busy() || submission.invalid">Submit claim</button>
+            </form>
+          </section>
+        }
+        @case ('detail') {
+          @if (selected(); as claim) {
+            <div class="page-heading">
+              <div>
+                <h1>{{ claim.summary.type }} claim</h1>
+                <p class="reference">{{ claim.summary.reference }}</p>
+              </div>
+              <button
+                class="secondary"
+                type="button"
+                [disabled]="busy()"
+                (click)="copyReference(claim.summary.reference)"
+              >
+                Copy reference
+              </button>
+            </div>
+            <section class="panel">
+              <h2>Claim summary</h2>
+              <span class="badge" [attr.data-status]="claim.summary.status">{{
+                statusLabel(claim.summary.status)
+              }}</span>
+              @if (officer()) {
+                <p>Assigned to {{ officerName(claim.summary.officerId) }}</p>
+              }
+              @if (!officer() && claim.summary.status === 'AwaitingInformation') {
+                <p class="message">
+                  Review the request below and select <strong>Send response</strong>.
+                </p>
+              }
+              <h3>Incident information</h3>
+              <p>{{ claim.incidentDate | date: 'mediumDate' }}</p>
+              <p class="preserve">{{ claim.description }}</p>
+            </section>
+            <section class="panel">
+              <h2>Financial summary</h2>
+              <dl class="amounts">
+                <div>
+                  <dt>Claimed</dt>
+                  <dd>{{ money(claim.summary.claimedAmount, claim.summary.currency) }}</dd>
+                </div>
+                <div>
+                  <dt>Estimated</dt>
+                  <dd>{{ money(claim.estimatedAmount, claim.summary.currency) }}</dd>
+                </div>
+                <div>
+                  <dt>Approved</dt>
+                  <dd>{{ money(claim.approvedAmount, claim.summary.currency) }}</dd>
+                </div>
+                <div>
+                  <dt>Settled</dt>
+                  <dd>{{ money(claim.settledAmount, claim.summary.currency) }}</dd>
+                </div>
+              </dl>
+            </section>
+            @if (claim.informationRequests.length) {
+              <section class="panel">
+                <h2>Additional information</h2>
+                @for (request of claim.informationRequests; track request.id) {
+                  <div class="request">
+                    <h3>Officer request</h3>
+                    <p class="preserve">{{ request.prompt }}</p>
+                    @if (request.response !== null) {
+                      <h3>Claimant response</h3>
+                      <p class="preserve">{{ request.response }}</p>
+                    } @else {
+                      <p>Response pending.</p>
+                    }
+                  </div>
+                }
+              </section>
+            }
+            @if (
+              claim.summary.status === 'Approved' ||
+              claim.summary.status === 'Settled' ||
+              claim.summary.status === 'Rejected'
+            ) {
+              <section class="panel">
+                <h2>Decision</h2>
+                <p>{{ statusLabel(claim.summary.status) }}</p>
+                @if (claim.decisionReason) {
+                  <p class="preserve"><strong>Reason:</strong> {{ claim.decisionReason }}</p>
+                }
+              </section>
+            }
+            @if (availableActions().length) {
+              <section class="panel">
+                <h2>Available actions</h2>
+                <div class="buttons">
+                  @for (item of availableActions(); track item.value) {
+                    <button
+                      type="button"
+                      class="secondary"
+                      [attr.aria-pressed]="activeAction()?.value === item.value"
+                      [disabled]="busy()"
+                      (click)="chooseAction(item)"
+                    >
+                      {{ item.label }}
+                    </button>
+                  }
+                </div>
+                @if (activeAction(); as action) {
+                  <form class="action-form" (submit)="$event.preventDefault(); apply()">
+                    @if (action.kind === 'amount') {
+                      <label
+                        >{{ action.field }} ({{ claim.summary.currency }})
+                        <input inputmode="decimal" [formControl]="actionInput"
+                      /></label>
+                    }
+                    @if (action.kind === 'text') {
+                      <label
+                        >{{ action.field }}
+                        <textarea rows="3" maxlength="2000" [formControl]="actionInput"></textarea>
+                      </label>
+                    }
+                    <button [disabled]="busy()">Confirm {{ action.label.toLowerCase() }}</button>
+                  </form>
+                }
+              </section>
+            }
+            <section class="panel">
+              <h2>Claim timeline</h2>
+              <ol class="timeline">
+                @for (entry of history(); track $index) {
+                  <li>
+                    <strong>{{ historyLabels[entry.action] ?? entry.action }}</strong>
+                    <span class="badge" [attr.data-status]="entry.newStatus">{{
+                      statusLabel(entry.newStatus)
+                    }}</span>
+                    <time [attr.datetime]="entry.timestamp">{{
+                      entry.timestamp | date: 'medium'
+                    }}</time>
+                  </li>
+                } @empty {
+                  <li>No history entries available.</li>
+                }
+              </ol>
+            </section>
+          }
+        }
+        @default {
+          <div class="page-heading">
+            <div>
+              <h1>
+                {{
+                  view() === 'mine' ? 'My assigned claims' : officer() ? 'Claim queue' : 'My claims'
+                }}
+              </h1>
+              <p>
+                {{
+                  officer()
+                    ? 'Review claims and filter the authorized queue by status.'
+                    : 'View progress, decisions and requests for information.'
+                }}
+              </p>
+            </div>
+            @if (!officer()) {
+              <button type="button" [disabled]="busy()" (click)="navigate('submit')">
+                Report an incident
+              </button>
+            }
+          </div>
+          <section class="panel">
+            <div class="filters">
+              <label
+                >Status
+                <select
+                  [value]="statusFilter()"
+                  [disabled]="busy()"
+                  (change)="filter($any($event.target).value, unassigned())"
+                >
+                  <option value="">All statuses</option>
+                  @for (status of statuses; track status) {
+                    <option [value]="status">{{ statusLabel(status) }}</option>
+                  }
+                </select></label
+              >
+              @if (officer() && view() === 'claims') {
+                <label class="check"
+                  ><input
+                    type="checkbox"
+                    [checked]="unassigned()"
+                    [disabled]="busy()"
+                    (change)="filter(statusFilter(), $any($event.target).checked)"
+                  />
+                  Unassigned only</label
+                >
+              }
+            </div>
+            <ng-container
+              [ngTemplateOutlet]="claimTable"
+              [ngTemplateOutletContext]="{ $implicit: claims() }"
+            ></ng-container>
+            <div class="pagination">
+              <button
+                type="button"
+                class="secondary"
+                [disabled]="busy() || page() === 1"
+                (click)="loadPage(page() - 1)"
+              >
+                Previous
+              </button>
+              <span>Page {{ page() }}</span>
+              <button
+                type="button"
+                class="secondary"
+                [disabled]="busy() || claims().length < 25"
+                (click)="loadPage(page() + 1)"
+              >
+                Next
+              </button>
+            </div>
+          </section>
+        }
+      }
+    </main>
+  </div>
+} @else {
+  <main class="login-layout">
+    <div class="login-intro">
+      <span class="brand">ClaimFlow</span>
+      <h1>Insurance claims workspace</h1>
+      <p>Report an incident, track your claim or manage your market’s claims queue.</p>
+    </div>
+    <section class="panel login-panel">
+      <h2>Sign in</h2>
+      @if (error()) {
+        <p class="message error" role="alert">{{ error() }}</p>
+      }
+      @if (busy()) {
+        <p role="status">Signing in…</p>
+      }
+      <form [formGroup]="loginForm" (ngSubmit)="login()">
+        <label
+          >Email address
+          <input type="email" autocomplete="username" formControlName="email" required
+        /></label>
+        <label
+          >Password
+          <input
+            type="password"
+            autocomplete="current-password"
+            formControlName="password"
+            required
+        /></label>
+        <button [disabled]="busy() || loginForm.invalid">Sign in</button>
+      </form>
+    </section>
+  </main>
+}
+
+<ng-template #claimTable let-rows>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Claims table">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Reference</th>
+          <th scope="col">Type</th>
+          <th scope="col">Incident date</th>
+          <th scope="col">Claimed amount</th>
+          <th scope="col">Status</th>
+          <th scope="col">Last updated</th>
+          @if (officer()) {
+            <th scope="col">Officer</th>
+          }
+          <th scope="col">Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (claim of rows; track claim.id) {
+          <tr>
+            <th scope="row" [title]="claim.reference">{{ claim.reference.slice(0, 13) }}…</th>
+            <td>{{ claim.type }}</td>
+            <td>{{ claim.incidentDate | date: 'mediumDate' }}</td>
+            <td>{{ money(claim.claimedAmount, claim.currency) }}</td>
+            <td>
+              <span class="badge" [attr.data-status]="claim.status">{{
+                statusLabel(claim.status)
+              }}</span>
+            </td>
+            <td>{{ claim.updatedAt | date: 'mediumDate' }}</td>
+            @if (officer()) {
+              <td>{{ officerName(claim.officerId) }}</td>
+            }
+            <td>
+              <button
+                type="button"
+                class="secondary"
+                [attr.aria-label]="'View claim ' + claim.reference"
+                [disabled]="busy()"
+                (click)="open(claim.id)"
+              >
+                View details
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td [attr.colspan]="officer() ? 8 : 7">
+              {{ busy() ? 'Loading claims…' : 'No claims match this view.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</ng-template>

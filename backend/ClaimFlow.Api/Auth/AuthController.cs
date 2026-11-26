@@ -30,7 +30,8 @@ public sealed class AuthController(
         }
 
         var roles = (await users.GetRolesAsync(user)).ToArray();
-        var profile = new UserProfile(user.Id, user.Email!, user.DisplayName, user.Market, roles);
+        var profile = new UserProfile(user.Id, user.Email!, user.DisplayName, user.Market, roles,
+            SupportedMarkets.CurrencyFor(user.Market));
         var claims = new List<Claim> { new("sub", user.Id), new("market", user.Market) };
         claims.AddRange(roles.Select(role => new Claim("role", role)));
 
@@ -52,7 +53,7 @@ public sealed class AuthController(
         }
 
         return new UserProfile(user.Id, user.Email!, user.DisplayName, user.Market,
-            (await users.GetRolesAsync(user)).ToArray());
+            (await users.GetRolesAsync(user)).ToArray(), SupportedMarkets.CurrencyFor(user.Market));
     }
 }
 
@@ -62,4 +63,4 @@ public sealed record LoginRequest(
 
 public sealed record LoginResponse(string AccessToken, DateTime ExpiresAt, UserProfile User);
 
-public sealed record UserProfile(string Id, string Email, string DisplayName, string Market, string[] Roles);
+public sealed record UserProfile(string Id, string Email, string DisplayName, string Market, string[] Roles, string? Currency);

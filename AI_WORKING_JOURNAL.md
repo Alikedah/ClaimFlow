@@ -411,3 +411,135 @@ The first workflow test exposed a missing foreign-key mapping on the information
 The solution built successfully. Final checks recorded 17 passing backend tests and three passing frontend tests. A clean CLI migration, Kestrel liveness, and clean npm install and production build passed. The live broker smoke verified keyed delivery, claim submission and retrieval during an outage, persistence across restart and delivery of the queued event after recovery. NuGet and npm audits reported zero known vulnerabilities after authorized registry access. Reviewed requirements against source and observed results in the tracker and testing notes.
 
 The final local checkpoint is `feat: deliver claims workflows, reporting and Kafka integration`. Manager views, extra visualizations and additional frontend automation were deferred. Browser TLS trust, full live browser journeys and login throttling thresholds remain unverified. No remote push or deployment was authorized.
+
+---
+
+## Entry 013 — Human Review and Knowledge Transfer
+
+**Date:** 26 November 2026
+
+The developer accepted the initial implementation milestone and moved to manual verification and independent review. Inspected the source, startup and Compose configuration, prior test evidence and Git baseline `b1fdcb8`. Added `docs/DEVELOPER_GUIDE.md` with a source reading order and diagrams, and `docs/HUMAN_REVIEW.md` with Windows setup, source review findings, independent review inputs and acceptance checks.
+
+This was a documentation-only review. No application changes, new runtime results, commits or pushes. Review findings are pending human review and no corrections were applied. The stated assessment constraints and existing time budget carry forward.
+
+---
+
+## Entry 014 — Business Alignment and Interface Enhancement
+
+**Date:** 26 November 2026
+
+The developer manually ran the original browser workflow and reported five usability gaps: poor readability, weak team workload and performance reporting, inadequate role-specific dashboards, hard-to-scan details and history, and long references without a structured claim table. This feedback applies to the original milestone. The starting commit was `b1fdcb8`. Existing working changes included the review documents, this journal and Angular analytics configuration. Baseline restore, builds, 17 backend tests and three frontend tests passed.
+
+The developer reported 69 minutes until submission and approved MY/MYR and SG/SGD as the two demonstration markets within the six-market APAC context. The available specification does not name the other markets or currencies. The developer confirmed claimant and claims officer as the two roles, with management reporting provided through the market-authorized officer dashboard. No manager role or cross-market reporting was added.
+
+Added an independently authorized personal summary, named team workload with zero-load officers, all-time settled and rejected counts, dashboard totals and server-side assignment filtering. Completed means settled plus rejected. Performance is attributed to the recorded assignee. Full scoped data drives counts and liabilities. The existing multi-query reporting snapshot and outbox retry ordering were deliberately retained.
+
+Reworked the shared Angular workspace with separate role navigation, dashboards, responsive tables, readable status badges, scoped claim actions, confirmation, successful submission feedback and a chronological timeline. Amounts are entered as validated decimal strings and sent as integer minor units. Centralized the supported-market currency mapping and exposed the currency in the authenticated profile. Preserved reassessment behavior and added a regression check for retaining an estimate when no replacement is supplied. Removed the unused weather scaffold and checked its absence from OpenAPI.
+
+The first enhanced Angular test compilation needed a typed DOM button selector. The first browser attempt reached the rejection step and reported a network error. Cleared stale success notices when new actions begin and reran with request-status diagnostics. Existing SQLite and Kafka volumes were preserved.
+
+The final .NET restore, build and 20 tests passed. The Angular production build and six tests passed after waiting for the mocked login's busy state to clear before navigation. Trusted HTTPS verification passed in isolated headless Edge with a temporary migrated SQLite database and synthetic accounts. The browser checks covered both roles, Motor and Property claims, isolation, team counts, the information cycle, retained estimate, approval, settlement, rejection, amount display, a 390 px layout and basic keyboard focus. No new live Kafka outage test was run because the write transaction and publisher were unchanged. Formal accessibility analysis, broad search and any further market or role expansion were outside this checkpoint. Reviewed the final diff and updated context, API, architecture, testing, requirements and demonstration documentation. No new commit or push was made.
+
+---
+
+## Entry 015 — Final Multi-Account Demo Data
+
+**Date:** 26 November 2026
+
+The developer accepted the enhanced interface and requested fictional claims for final manual testing. Migrated a separate ignored SQLite file and used the six standard demo identities on that database. The original database and credentials were left intact. Stored the generated isolated demo password encrypted for the current Windows account, outside the repository.
+
+Created `scripts/Prepare-DemoClaims.ps1` to authenticate and progress claims through the existing HTTPS API. The first run stopped before creating claims because Windows PowerShell required the assignment expression outside the manifest hashtable. Fixed it and passed parsing and execution. Created 15 claims and verified all claimant totals, both market dashboards, officer completion counts, liabilities and the manifest rerun guard. A read-only history check initially wrapped the returned array incorrectly. The corrected check confirmed all 15 timelines, both settled claims' information responses and the expected 404/404/403 access denials.
+
+Recorded setup, the ignored manifest location and manual checks in `docs/FINAL_DEMO_DATA.md`. Kept the concurrent-pickup case unassigned. Kafka publishing was disabled for preparation and its existing volumes were left alone. No application code, migrations, existing enhancements or Git history changed.
+
+---
+
+## Entry 016 — Browser Navigation and Submission Preparation
+
+**Date:** 26 November 2026
+
+The developer accepted the enhanced app and reported browser Back displaying a raw API response after submission. The original workspace changed a view signal with an empty Router table, so Angular views did not enter browser history. Source showed claim submission and workflow requests already used Angular HttpClient. It did not establish how the API page entered history.
+
+Added routes for sign-in, dashboard, claimant list and form, officer queue and assignments, team workload and claim details. Route changes load data and preserve list query parameters. The submit handler prevents default navigation explicitly and opens the new claim via Router after a successful POST. Signed-out protected routes redirect to login and the session remains in memory. Backend, Kafka and local demo data were preserved.
+
+The .NET build passed without warnings and 20 backend tests passed. Angular build and six tests passed. The first browser run stopped because the user's API occupied port 7178. The isolated Edge retry routed only its own HTTPS requests to 7191 and passed Back/Forward for submission, claimant list/detail and officer queue/detail, with one claim and one pickup. It also verified logout Back protection, reload sign-in and a cross-account 404.
+
+Reviewed submission documentation, tracked files, ignore rules and reachable Git revisions. The developer identified the submission remote and read-only GitHub checks confirmed it was private and had no branches. No remote was added, no visibility change made and nothing was committed or pushed.
+
+---
+
+## Human Developer Reflection
+
+### Experience and Technical Background
+
+As a fresh Computer Science graduate, this assessment represents my first experience handling an end-to-end project of this nature and complexity.
+
+My previous development experience primarily involved ASP.NET Framework, WebForms, C#, HTML, CSS, JavaScript and existing enterprise application development during my industrial training.
+
+Although I have foundational knowledge of software development, my practical experience with modern ASP.NET Core, Angular, Entity Framework Core, JWT authentication, Kafka, event-driven architecture and automated integration testing is relatively limited.
+
+This assessment provided an opportunity to explore these technologies within a realistic business scenario while developing my ability to work effectively with AI-assisted engineering tools.
+
+### Time Constraints and Prioritization
+
+The assessment capped development at five hours, including setup. I spent approximately 4 hours and 53 minutes on planning, environment setup, development, local deployment and testing. Environment setup took the most time, followed by testing and verification, then application development.
+
+The time limit was the primary factor in how I chose the architecture, managed scope and prioritized work. It also shaped how much I relied on AI assistance to accelerate implementation while preserving time for integration and verification.
+
+Given the time available, I prioritized:
+
+- Delivering a functional end-to-end claims lifecycle.
+- Maintaining backend correctness and data integrity.
+- Implementing authentication and authorization.
+- Demonstrating market isolation and currency-aware reporting.
+- Providing reliable asynchronous event publishing.
+- Addressing the core business objectives through meaningful dashboards.
+- Improving usability based on manual application testing.
+- Completing essential verification and documentation.
+
+I approved a modular monolith with SQLite to keep local setup and deployment simple, while retaining Kafka and a transactional outbox to demonstrate reliable event publishing. I limited the demo to Malaysia and Singapore and kept management reporting within the existing market-scoped officer role. I deferred advanced charts, claim search and broader frontend automation to protect time for core behavior and verification.
+
+### AI-Assisted Development Approach
+
+AI served as my primary development interface throughout this assessment.
+
+I relied on AI assistance for architecture exploration, code generation, implementation planning, debugging, technical explanations and automated verification. AI accelerated code generation. Configuring the environment, integrating the components, testing the system, evaluating AI suggestions and manually verifying the application still required significant attention. I remained responsible for deciding what to accept and how to verify it.
+
+Throughout the development process, I reviewed the application, challenged implementation decisions, identified gaps between the delivered functionality and the original business objectives, and provided corrective instructions.
+
+For example, the initial implementation demonstrated a functional claims workflow but lacked sufficient usability and operational reporting. Through manual review, I identified the need for clearer dashboards, team workload and performance reporting, structured claim tables, readable claim history and improved navigation.
+
+I directed the final navigation correction after reproducing the browser Back issue. I also kept the existing six demonstration accounts and requested synthetic claims for manual multi-account verification. The journal and testing notes distinguish my manual observations from checks run with AI assistance.
+
+These interactions helped me understand the importance of human oversight, critical evaluation and responsible decision-making when working with AI-generated software.
+
+### Learning and Areas for Improvement
+
+This assessment exposed me to several technologies and engineering practices that were previously outside my practical experience.
+
+While I have developed a broader understanding of the application's architecture, functionality and design decisions, I recognize that further study is necessary to strengthen my independent technical proficiency, particularly in:
+
+- Modern ASP.NET Core application development.
+- Authentication and authorization mechanisms.
+- Entity Framework Core and database transactions.
+- Angular application architecture.
+- Kafka and asynchronous messaging.
+- Transactional outbox patterns.
+- Concurrency control.
+- Automated testing and software reliability.
+
+I acknowledge that successfully directing AI to implement a solution is not equivalent to independently mastering every technology involved.
+
+Developing that deeper understanding remains an important part of my professional growth.
+
+### Final Accountability
+
+I am presenting ClaimFlow as a local assessment prototype with documented verification limits.
+
+I have personally reviewed and tested the application's functionality and provided feedback throughout its development.
+
+I acknowledge the use of AI in generating the majority of the implementation, and I accept responsibility for the decisions made, the functionality submitted and the documented limitations.
+
+This assessment represents not only a software development exercise but also a learning experience in requirements interpretation, AI collaboration, technical judgment, prioritization and human accountability.
+
+As a fresh graduate, I recognize that there is significant room for improvement. Nevertheless, I consider this project a meaningful step toward developing the technical independence and engineering judgment required in professional AI-assisted software development.

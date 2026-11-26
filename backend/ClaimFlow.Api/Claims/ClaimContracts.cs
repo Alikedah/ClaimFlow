@@ -10,7 +10,8 @@ public sealed record SubmitClaim(
 public sealed record ClaimAmount([Range(typeof(long), "0", "1000000000000")] long? Amount);
 public sealed record ClaimText([Required, MaxLength(2000)] string Text);
 public sealed record ClaimSummary(Guid Id, string Reference, ClaimType Type, ClaimStatus Status,
-    string Market, string Currency, long ClaimedAmount, string? OfficerId, DateTime UpdatedAt);
+    string Market, string Currency, long ClaimedAmount, string? OfficerId, DateTime UpdatedAt, DateOnly IncidentDate);
+public enum AssignmentFilter { Mine, Unassigned }
 public sealed record ClaimDetails(ClaimSummary Summary, DateOnly IncidentDate, string Description,
     long? EstimatedAmount, long? ApprovedAmount, long SettledAmount, string? DecisionReason,
     IReadOnlyList<InformationDetails> InformationRequests);
